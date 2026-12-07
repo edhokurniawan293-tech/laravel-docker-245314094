@@ -14,7 +14,7 @@ Project ini merupakan implementasi deployment aplikasi **Laravel 12** (`belajar-
 
 1. **Clone repository ini:**
    ```bash
-   git clone [https://github.com/edhokurniawan293-tech/laravel-docker-245314094.git](https://github.com/edhokurniawan293-tech/laravel-docker-245314094.git)
+   git clone https://github.com/edhokurniawan293-tech/laravel-docker-245314094.git
    cd laravel-docker-245314094
    ```
 
@@ -28,9 +28,10 @@ Project ini merupakan implementasi deployment aplikasi **Laravel 12** (`belajar-
    docker compose exec app php artisan key:generate
    ```
 
-4. **Jalankan migrasi tabel database:**
+4. **Jalankan migrasi tabel dan seeder data awal barang:**
    ```bash
    docker compose exec app php artisan migrate --force
+   docker compose exec app php artisan db:seed --force
    ```
 
 5. **Buka aplikasi di browser:**

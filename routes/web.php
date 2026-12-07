@@ -2,30 +2,50 @@
 
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\ProdukController;
+use App\Models\Kategori;
+use App\Models\Produk;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('pages.beranda');
-});
+    $produk = Produk::join('tb_kategori', 'tb_produk.kategori_id', '=', 'tb_kategori.id_kategori')
+        ->select('tb_produk.*', 'tb_kategori.nama_kategori')
+        ->orderBy('tb_produk.id_produk', 'asc')
+        ->get();
 
-Route::get('/about',function(){
-    return view('pages.about',[
-        'nama'=>'mochammad ardiansyah',
-        'umur'=>20,
-        'alamat'=>'Malaysia'
+    $totalProduk = $produk->count();
+    $totalKategori = Kategori::count();
+    $totalStok = $produk->sum('stok');
+    $totalNilai = $produk->sum(function ($item) {
+        return $item->harga * $item->stok;
+    });
+
+    return view('pages.beranda', [
+        'produk' => $produk,
+        'totalProduk' => $totalProduk,
+        'totalKategori' => $totalKategori,
+        'totalStok' => $totalStok,
+        'totalNilai' => $totalNilai,
     ]);
 });
 
+Route::get('/about', function () {
+    return view('pages.about', [
+        'nama' => 'Edho Kurniawan',
+        'nim' => '245314094',
+        'alamat' => 'Yogyakarta',
+    ]);
+});
 
-Route::view('/contact','pages.contact');
+Route::view('/contact', 'pages.contact');
 
-// satu controller banyak method
-Route::get('/product',[ProdukController::class,'index']); //read data menampilkan data
-Route::get('/product/create',[ProdukController::class,'create']); //menampilkan halaman form data
-Route::post('/product',[ProdukController::class,'store']); // untuk mengolah data yang telah dikirim dari form data
-Route::get('/product/{id}',[ProdukController::class,'show']); //untuk menampilkan halaman detail data
-Route::get('/product/{id}/edit',[ProdukController::class,'edit']); //menampilkan halaman form edit data
-Route::put('/product/{id}',[ProdukController::class,'update']); // untuk mengolah data yang telah dikirim dari form edit data
-Route::delete('/product/{id}',[ProdukController::class,'destroy']); //method untuk menjalankan fungsi hapus data
+// Routing CRUD Produk
+Route::get('/product', [ProdukController::class, 'index']);
+Route::get('/product/create', [ProdukController::class, 'create']);
+Route::post('/product', [ProdukController::class, 'store']);
+Route::get('/product/{id}', [ProdukController::class, 'show']);
+Route::get('/product/{id}/edit', [ProdukController::class, 'edit']);
+Route::put('/product/{id}', [ProdukController::class, 'update']);
+Route::delete('/product/{id}', [ProdukController::class, 'destroy']);
 
-Route::resource('kategori',KategoriController::class); // membuat routing menggunakan resource
+// Routing Resource Kategori
+Route::resource('kategori', KategoriController::class);

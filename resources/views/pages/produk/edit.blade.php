@@ -1,12 +1,12 @@
 @extends('layouts.master')
 
+@section('title', 'Update Daftar Produk')
+
 @section('konten')
-    <h1>Update Daftar Produk</h1>
-    <hr>
-    <div class="card">
-        <div class="card-header">Update Data Produk</div>
+    <div class="card shadow">
+        <div class="card-header font-weight-bold text-primary">Update Data Produk</div>
         <div class="card-body">
-            <form action="/product/{{ $data->id_produk }}" method="POST">
+            <form action="/product/{{ $data->id_produk }}" method="POST" enctype="multipart/form-data">
                 @method('PUT')
                 @csrf
                 <div class="row">
@@ -21,34 +21,30 @@
                     </div>
                     <div class="col-sm-6">
                         <div class="mb-3">
-                            <label class="form-label">Harga Produk </label>
-                            <input type="text" class="form-control" name="harga_produk" value="{{ $data->harga }}">
+                            <label class="form-label">Harga Produk (Rp)</label>
+                            <input type="number" class="form-control" name="harga_produk" value="{{ $data->harga }}">
                             @error('harga_produk')
                                 <div class="form-text text-danger">{{ $message }}</div>
                             @enderror
                         </div>
                     </div>
-                    <div class="col-sm-6">
+                    <div class="col-sm-4">
                         <div class="mb-3">
-                            <label class="form-label">Stok </label>
-                            <input type="text" class="form-control" name="stok" value="{{ $data->stok }}">
+                            <label class="form-label">Stok</label>
+                            <input type="number" class="form-control" name="stok" value="{{ $data->stok }}">
                             @error('stok')
                                 <div class="form-text text-danger">{{ $message }}</div>
                             @enderror
                         </div>
                     </div>
-                    <div class="col-sm-6">
+                    <div class="col-sm-4">
                         <div class="mb-3">
-                            <label class="form-label">Kategori </label>
-                            <select class="form-select" aria-label="Default select example" name="kategori">
-
+                            <label class="form-label">Kategori</label>
+                            <select class="form-control" name="kategori">
                                 @foreach ($kategori as $item)
-                                    @if ($item->id_kategori == $data->kategori_id)
-                                        <option value="{{ $item->id_kategori }}" selected>{{ $item->nama_kategori }}
-                                        </option>
-                                    @else
-                                        <option value="{{ $item->id_kategori }}">{{ $item->nama_kategori }}</option>
-                                    @endif
+                                    <option value="{{ $item->id_kategori }}" {{ $item->id_kategori == $data->kategori_id ? 'selected' : '' }}>
+                                        {{ $item->nama_kategori }}
+                                    </option>
                                 @endforeach
                             </select>
                             @error('kategori')
@@ -56,17 +52,27 @@
                             @enderror
                         </div>
                     </div>
+                    <div class="col-sm-4">
+                        <div class="mb-3">
+                            <label class="form-label">Ganti Gambar (Opsional)</label>
+                            <input type="file" class="form-control-file" name="gambar" accept="image/*">
+                            @error('gambar')
+                                <div class="form-text text-danger">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
                     <div class="col-sm-12">
-                        <div class="form-floating">
-                            <textarea class="form-control" name="deskripsi" id="floatingTextarea2" style="height: 100px">{{ $data->deskripsi_produk }}</textarea>
-                            <label for="floatingTextarea2">Deskripsi Produk</label>
+                        <div class="mb-3">
+                            <label class="form-label">Deskripsi Produk</label>
+                            <textarea class="form-control" name="deskripsi" style="height: 100px">{{ $data->deskripsi_produk }}</textarea>
                             @error('deskripsi')
                                 <div class="form-text text-danger">{{ $message }}</div>
                             @enderror
                         </div>
                     </div>
-                    <div class="col-sm-12 mt-3">
+                    <div class="col-sm-12 mt-2">
                         <button type="submit" class="btn btn-primary">Update Data</button>
+                        <a href="/product" class="btn btn-secondary">Batal</a>
                     </div>
                 </div>
             </form>

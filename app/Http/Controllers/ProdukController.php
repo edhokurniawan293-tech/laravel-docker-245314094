@@ -9,118 +9,140 @@ use Illuminate\Support\Str;
 
 class ProdukController extends Controller
 {
-    public function index(Request $request){
+    public function index(Request $request)
+    {
         $toko = [
-            'nama_toko'=>'Makmur Jaya Abadi',
-            'alamat'=>'Bondowoso, Jawa Timur',
-            'type'=>'ruko',
+            'nama_toko' => 'Makmur Jaya Abadi',
+            'alamat' => 'Bondowoso, Jawa Timur',
+            'type' => 'Ruko & Gudang Inventaris',
         ];
 
         $search = $request->keyword;
 
-        $produk = Produk::when($search,function($query,$search){
-            return $query->where('nama_produk','like',"%{$search}%");
+        $produk = Produk::when($search, function ($query, $search) {
+            return $query->where('nama_produk', 'like', "%{$search}%")
+                         ->orWhere('kode_produk', 'like', "%{$search}%");
         })
-        ->join('tb_kategori','tb_produk.kategori_id','=','tb_kategori.id_kategori')
-        ->get(); //query untuk mengambil semua data yang berada di tabel "tb_produk"
-        // $queryBuilder = DB::table('tb_produk')->get(); // query untuk mengambil semua data yang berada di tabel "tb_produk"
-        return view('pages.produk.show',[
-            'data_toko'=>$toko,
-            'data_produk'=>$produk,
+            ->join('tb_kategori', 'tb_produk.kategori_id', '=', 'tb_kategori.id_kategori')
+            ->select('tb_produk.*', 'tb_kategori.nama_kategori')
+            ->orderBy('tb_produk.id_produk', 'asc')
+            ->get();
+
+        return view('pages.produk.show', [
+            'data_toko' => $toko,
+            'data_produk' => $produk,
         ]);
     }
 
-    public function create(){
+    public function create()
+    {
         $data_kategori = Kategori::get();
-        return view('pages.produk.add',[
-            'data'=>$data_kategori
+        return view('pages.produk.add', [
+            'data' => $data_kategori,
         ]);
     }
 
-    public function store(Request $request){
-        // validasi
+    public function store(Request $request)
+    {
         $request->validate([
-            'nama_produk'=>'required|min:8|max:12', // nama wajib di isi , minimal 8 karakter dan maximal 12 karakter
-            'harga_produk'=>'required',
-            'deskripsi'=>'required',
-            'stok'=>'required',
-            'kategori'=>'required',
-        ],[
-            'nama_produk.min'=>'nama produk minimal 8 karakter',
-            'nama_produk.max'=>'nama produk maximal 12 karakter',
-            'nama_produk.required'=>'nama produk wajib diisi',
-            'harga_produk.required'=>'harga produk wajib diisi',
-            'deskripsi.required'=>'deskripsi produk wajib diisi',
+            'nama_produk' => 'required|min:3|max:150',
+            'harga_produk' => 'required|numeric|min:0',
+            'deskripsi' => 'required',
+            'stok' => 'required|integer|min:0',
+            'kategori' => 'required',
+            'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'nama_produk.min' => 'Nama produk minimal 3 karakter',
+            'nama_produk.max' => 'Nama produk maksimal 150 karakter',
+            'nama_produk.required' => 'Nama produk wajib diisi',
+            'harga_produk.required' => 'Harga produk wajib diisi',
+            'deskripsi.required' => 'Deskripsi produk wajib diisi',
         ]);
 
-        // untuk menambahkan data ke tabel 'tb_produk'
-        // DB::table('tb_produk')->create();
-        // query tambah data
+        $gambarPath = 'images/produk/default-produk.svg';
+        if ($request->hasFile('gambar')) {
+            $file = $request->file('gambar');
+            $filename = time() . '_' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('images/produk'), $filename);
+            $gambarPath = 'images/produk/' . $filename;
+        }
+
         Produk::create([
-            'kode_produk'=>Str::random(5),
-            'nama_produk'=>$request->nama_produk,
-            'harga'=>$request->harga_produk,
-            'deskripsi_produk'=>$request->deskripsi,
-            'kategori_id'=>$request->kategori,
-            'stok'=>$request->stok,
+            'kode_produk' => 'BRG-' . strtoupper(Str::random(5)),
+            'nama_produk' => $request->nama_produk,
+            'harga' => $request->harga_produk,
+            'deskripsi_produk' => $request->deskripsi,
+            'kategori_id' => $request->kategori,
+            'stok' => $request->stok,
+            'gambar' => $gambarPath,
         ]);
 
-        // setelah data berhasil di tambah,akan mengarahkan ke halaman /product dan memberikan notif berhasil men...
-        return redirect('/product')->with('message','Berhasil Menambahkan Data Produk');
+        return redirect('/product')->with('message', 'Berhasil Menambahkan Data Produk');
     }
 
-    public function show($id){
-        // query atau perintah
-        // elequent orm
-        $data = Produk::findOrFail($id);
+    public function show($id)
+    {
+        $data = Produk::join('tb_kategori', 'tb_produk.kategori_id', '=', 'tb_kategori.id_kategori')
+            ->select('tb_produk.*', 'tb_kategori.nama_kategori')
+            ->where('tb_produk.id_produk', $id)
+            ->firstOrFail();
 
-        // query builder
-        // DB::table('tb_produk')->where('id_produk',$id)->firstOrFail();
-
-        return view('pages.produk.detail',[
-            'produk'=>$data
+        return view('pages.produk.detail', [
+            'produk' => $data,
         ]);
     }
 
-    public function edit($id){
-        // mengambil 1 data spesifik dari id yang di kirimkan dari parameter
+    public function edit($id)
+    {
         $data = Produk::findOrFail($id);
         $data_kategori = Kategori::get();
 
-        return view('pages.produk.edit',[
-            'data'=>$data,
-            'kategori'=>$data_kategori
+        return view('pages.produk.edit', [
+            'data' => $data,
+            'kategori' => $data_kategori,
         ]);
     }
 
-    public function update($id, Request $request){
+    public function update($id, Request $request)
+    {
         $request->validate([
-            'nama_produk'=>'required|min:8', // nama wajib di isi , minimal 8 karakter
-            'harga_produk'=>'required',
-            'deskripsi'=>'required',
-            'stok'=>'required',
-            'kategori'=>'required',
-        ],[
-            'nama_produk.required'=>'nama produk wajib diisi',
-            'harga_produk.required'=>'harga produk wajib diisi',
-            'deskripsi.required'=>'deskripsi produk wajib diisi',
+            'nama_produk' => 'required|min:3|max:150',
+            'harga_produk' => 'required|numeric|min:0',
+            'deskripsi' => 'required',
+            'stok' => 'required|integer|min:0',
+            'kategori' => 'required',
+            'gambar' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], [
+            'nama_produk.required' => 'Nama produk wajib diisi',
+            'harga_produk.required' => 'Harga produk wajib diisi',
+            'deskripsi.required' => 'Deskripsi produk wajib diisi',
         ]);
 
-        // query untuk simpan data yang telah kita update atau di edit
-        Produk::where('id_produk',$id)->update([
-            'nama_produk'=>$request->nama_produk,
-            'harga'=>$request->harga_produk,
-            'deskripsi_produk'=>$request->deskripsi,
-            'stok'=>$request->stok,
-            'kategori_id'=>$request->kategori,
+        $produk = Produk::findOrFail($id);
+        $gambarPath = $produk->gambar ?: 'images/produk/default-produk.svg';
+
+        if ($request->hasFile('gambar')) {
+            $file = $request->file('gambar');
+            $filename = time() . '_' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
+            $file->move(public_path('images/produk'), $filename);
+            $gambarPath = 'images/produk/' . $filename;
+        }
+
+        $produk->update([
+            'nama_produk' => $request->nama_produk,
+            'harga' => $request->harga_produk,
+            'deskripsi_produk' => $request->deskripsi,
+            'stok' => $request->stok,
+            'kategori_id' => $request->kategori,
+            'gambar' => $gambarPath,
         ]);
 
-        return redirect('/product')->with('message','Data Berhasil Di Edit');
+        return redirect('/product')->with('message', 'Data Produk Berhasil Diperbarui');
     }
 
-    public function destroy($id){
-        // query untuk menghapus data di tabel "tb_produk"
+    public function destroy($id)
+    {
         Produk::findOrFail($id)->delete();
-        return redirect('/product')->with('message','Data Produk Berhasil dihapus!!');
+        return redirect('/product')->with('message', 'Data Produk Berhasil Dihapus!!');
     }
 }
